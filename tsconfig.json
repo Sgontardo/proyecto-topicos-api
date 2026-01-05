@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "es2016",
+    "module": "commonjs",             
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    
+    // ESTA es la línea mágica que apaga tu error:
+    "verbatimModuleSyntax": false
+  },
+  "include": ["src/**/*"]
+}
