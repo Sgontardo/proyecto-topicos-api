@@ -51,8 +51,9 @@ router.post('/login', async (req: Request<unknown, unknown, LoginRequestBody>, r
 			return;
 		}
 
-		const user = await authService.login(email, password);
-		res.status(200).json({ message: 'Login exitoso', user });
+		const userWithToken = await authService.login(email, password);
+		const { token, ...user } = userWithToken;
+		res.status(200).json({ message: 'Login exitoso', user, token });
 	} catch (error) {
 		if (error instanceof AuthServiceError) {
 			res.status(error.statusCode).json({ error: error.message });

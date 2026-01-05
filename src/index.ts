@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import imageRoutes from './routes/image.routes'; // 1. Importamos el archivo de rutas
 import authRoutes from './routes/auth.routes';

@@ -1,6 +1,9 @@
 import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
+import jwt from 'jsonwebtoken';
 import { PublicUser, User } from '../models/User';
+
+export type AuthenticatedUser = PublicUser & { token: string };
 
 export class AuthServiceError extends Error {
 	constructor(
@@ -15,6 +18,7 @@ export class AuthServiceError extends Error {
 export class AuthService {
 	private readonly usersByEmail = new Map<string, User>();
 	private readonly saltRounds = 10;
+	private readonly jwtSecret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
 
 	private normalizeEmail(email: string): string {
 		return email.trim().toLowerCase();
@@ -42,7 +46,7 @@ export class AuthService {
 		return publicUser;
 	}
 
-	async login(email: string, password: string): Promise<PublicUser> {
+	async login(email: string, password: string): Promise<AuthenticatedUser> {
 		const normalizedEmail = this.normalizeEmail(email);
 		const user = this.usersByEmail.get(normalizedEmail);
 
@@ -56,6 +60,13 @@ export class AuthService {
 		}
 
 		const { password: _password, ...publicUser } = user;
-		return publicUser;
+
+		const token = jwt.sign(
+			{ email: publicUser.email },
+			this.jwtSecret,
+			{ subject: publicUser.id, expiresIn: '1h' },
+		);
+
+		return { ...publicUser, token };
 	}
 }

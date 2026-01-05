@@ -2,10 +2,11 @@ import { Router } from 'express';
 import { upload } from '../middleware/upload';
 import { ImageHandler } from '../handlers/ImageHandler';
 import { ImageService } from '../services/ImageService';
+import { AuthDecorator } from '../decorators/AuthDecorator';
 
 const router = Router();
 const service = new ImageService();
-const handler = new ImageHandler(service);
+const handler = new AuthDecorator(new ImageHandler(service));
 
 router.post('/resize', upload.single('image'), (req, res) => handler.resize(req, res));
 router.post('/crop', upload.single('image'), (req, res) => handler.crop(req, res));
