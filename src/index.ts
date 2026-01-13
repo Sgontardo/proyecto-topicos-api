@@ -1,19 +1,18 @@
-import 'dotenv/config';
 import express from 'express';
-import imageRoutes from './routes/image.routes'; // 1. Importamos el archivo de rutas
-import authRoutes from './routes/auth.routes';
+import imageRoutes from './routes/image.routes';
+import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
-// Cambiamos al puerto 3001 como acordamos antes para evitar a Grafana
-const PORT = 3001; 
+const PORT = 3001;
 
 app.use(express.json());
 
-// 2. Aquí está la clave: Le decimos que CUALQUIER cosa que empiece con /images
-// la maneje el archivo imageRoutes
-app.use('/images', imageRoutes); 
+// Tus rutas de imágenes
+app.use('/images', imageRoutes);
 
-app.use('/auth', authRoutes);
+// IMPORTANTE: El errorHandler debe ir DESPUÉS de las rutas
+// para poder capturar cualquier error que ocurra en ellas.
+app.use(errorHandler); 
 
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);
