@@ -1,5 +1,5 @@
 import jwt, { JwtPayload } from 'jsonwebtoken';
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 
 type ImageHandlerLike = {
 	resize: (req: Request, res: Response) => unknown;
@@ -24,6 +24,32 @@ function getBearerToken(req: Request): string | null {
 	const [scheme, token] = header.split(' ');
 	if (scheme !== 'Bearer' || !token) return null;
 	return token;
+}
+
+export function authenticateJWT(req: Request, res: Response, next: NextFunction) {
+	try {
+		const jwtSecret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
+		const token = getBearerToken(req);
+		if (!token) {
+			sendAuthError(res, 'Token JWT ausente o inválido');
+			return;
+		}
+
+		const decoded = jwt.verify(token, jwtSecret);
+		const payload: JwtPayload = typeof decoded === 'string' ? {} : decoded;
+		const userId = payload.sub;
+		const email = typeof payload.email === 'string' ? payload.email : undefined;
+
+		if (typeof userId !== 'string' || typeof email !== 'string') {
+			sendAuthError(res, 'Token JWT ausente o inválido');
+			return;
+		}
+
+		req.user = { id: userId, email };
+		next();
+	} catch {
+		sendAuthError(res, 'Token JWT ausente o inválido');
+	}
 }
 
 export class AuthDecorator implements ImageHandlerLike {

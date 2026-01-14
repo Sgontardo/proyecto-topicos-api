@@ -18,6 +18,13 @@ export class AuthService {
 	private readonly saltRounds = 10;
 	private readonly jwtSecret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
 
+	private isDuplicateKeyError(error: unknown): error is { code: number } {
+		if (typeof error !== 'object' || error === null) return false;
+		if (!('code' in error)) return false;
+		const codeValue = (error as Record<string, unknown>).code;
+		return typeof codeValue === 'number';
+	}
+
 	private normalizeEmail(email: string): string {
 		return email.trim().toLowerCase();
 	}
@@ -37,7 +44,7 @@ export class AuthService {
 			return toPublicUser(document);
 		} catch (error) {
 			// Duplicate key (unique email)
-			if (typeof error === 'object' && error !== null && 'code' in error && (error as any).code === 11000) {
+			if (this.isDuplicateKeyError(error) && error.code === 11000) {
 				throw new AuthServiceError('El email ya está registrado', 409);
 			}
 			throw error;

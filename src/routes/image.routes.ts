@@ -2,21 +2,18 @@ import { Router } from 'express';
 import { upload } from '../middleware/upload';
 import { ImageHandler } from '../handlers/ImageHandler';
 import { ImageService } from '../services/ImageService';
-import { AuthDecorator } from '../decorators/AuthDecorator';
+import { AuthDecorator, authenticateJWT } from '../decorators/AuthDecorator';
 import { LoggingDecorator } from '../decorators/LoggingDecorator';
-import { FileLogger } from '../logging/FileLogger';
-import { MongoLogger } from '../logging/MongoLogger';
-import { CompositeLogger } from '../logging/CompositeLogger';
+import { defaultLogger } from '../logging/CompositeLogger';
 
 const router = Router();
 const service = new ImageService();
-const logger = new CompositeLogger([new FileLogger(), new MongoLogger()]);
-const handler = new LoggingDecorator(new AuthDecorator(new ImageHandler(service)), logger);
+const handler = new LoggingDecorator(new AuthDecorator(new ImageHandler(service)), defaultLogger);
 
-router.post('/resize', upload.single('image'), (req, res) => handler.resize(req, res));
-router.post('/crop', upload.single('image'), (req, res) => handler.crop(req, res));
-router.post('/rotate', upload.single('image'), (req, res) => handler.rotate(req, res)); 
-router.post('/format', upload.single('image'), (req, res) => handler.convert(req, res));
-router.post('/filter', upload.single('image'), (req, res) => handler.filter(req, res));
+router.post('/resize', authenticateJWT, upload.single('image'), (req, res) => handler.resize(req, res));
+router.post('/crop', authenticateJWT, upload.single('image'), (req, res) => handler.crop(req, res));
+router.post('/rotate', authenticateJWT, upload.single('image'), (req, res) => handler.rotate(req, res)); 
+router.post('/format', authenticateJWT, upload.single('image'), (req, res) => handler.convert(req, res));
+router.post('/filter', authenticateJWT, upload.single('image'), (req, res) => handler.filter(req, res));
 
 export default router;
