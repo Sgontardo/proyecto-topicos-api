@@ -10,6 +10,7 @@ export class ImageService {
                 height,
                 fit: fit as keyof sharp.FitEnum || 'cover'
             })
+            .png()
             .toBuffer();
     }
 
@@ -17,6 +18,7 @@ export class ImageService {
     async crop(buffer: Buffer, width: number, height: number, left: number, top: number): Promise<Buffer> {
         return await sharp(buffer)
             .extract({ width, height, left, top })
+            .png()
             .toBuffer();
     }
 
@@ -24,6 +26,7 @@ export class ImageService {
     async rotate(buffer: Buffer, angle: number): Promise<Buffer> {
         return await sharp(buffer)
             .rotate(angle)
+            .png()
             .toBuffer();
     }
 
@@ -40,15 +43,15 @@ export class ImageService {
         const image = sharp(buffer);
 
         if (type === 'grayscale') {
-            return await image.grayscale().toBuffer();
+            return await image.grayscale().png().toBuffer();
         }
         if (type === 'blur') {
-            return await image.blur(5).toBuffer();
+            return await image.blur(5).png().toBuffer();
         }
         if (type === 'sharpen') {
-            return await image.sharpen().toBuffer();
+            return await image.sharpen().png().toBuffer();
         }
 
-        return buffer; // Si no hay filtro, devolvemos la original
+        return await image.png().toBuffer();
     }
 }
