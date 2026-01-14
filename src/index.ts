@@ -1,4 +1,5 @@
 import express from 'express';
+import authRoutes from './routes/auth.routes';
 import imageRoutes from './routes/image.routes';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -6,6 +7,9 @@ const app = express();
 const PORT = 3001;
 
 app.use(express.json());
+
+// Auth (JWT)
+app.use('/auth', authRoutes);
 
 // Tus rutas de imágenes
 app.use('/images', imageRoutes);
