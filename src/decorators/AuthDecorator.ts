@@ -9,6 +9,14 @@ type ImageHandlerLike = {
 	filter: (req: Request, res: Response) => unknown;
 };
 
+function sendAuthError(res: Response, message: string) {
+	res.status(401).json({
+		error: message,
+		code: 'UNAUTHORIZED',
+		timestamp: new Date().toISOString(),
+	});
+}
+
 function getBearerToken(req: Request): string | null {
 	const header = req.header('authorization') ?? req.header('Authorization');
 	if (!header) return null;
@@ -28,7 +36,7 @@ export class AuthDecorator implements ImageHandlerLike {
 			try {
 				const token = getBearerToken(req);
 				if (!token) {
-					res.status(401).json({ error: 'Token JWT ausente o inválido' });
+					sendAuthError(res, 'Token JWT ausente o inválido');
 					return;
 				}
 
@@ -38,14 +46,14 @@ export class AuthDecorator implements ImageHandlerLike {
 				const email = typeof payload.email === 'string' ? payload.email : undefined;
 
 				if (typeof userId !== 'string' || typeof email !== 'string') {
-					res.status(401).json({ error: 'Token JWT ausente o inválido' });
+					sendAuthError(res, 'Token JWT ausente o inválido');
 					return;
 				}
 
 				req.user = { id: userId, email };
 				return fn(req, res);
 			} catch {
-				res.status(401).json({ error: 'Token JWT ausente o inválido' });
+				sendAuthError(res, 'Token JWT ausente o inválido');
 				return;
 			}
 		};

@@ -1,7 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
 import jwt from 'jsonwebtoken';
-import { PublicUser, User } from '../models/User';
+import { PublicUser, UserModel, toPublicUser } from '../models/User';
 
 export type AuthenticatedUser = PublicUser & { token: string };
 
@@ -16,7 +15,6 @@ export class AuthServiceError extends Error {
 }
 
 export class AuthService {
-	private readonly usersByEmail = new Map<string, User>();
 	private readonly saltRounds = 10;
 	private readonly jwtSecret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
 
@@ -27,39 +25,38 @@ export class AuthService {
 	async register(email: string, password: string): Promise<PublicUser> {
 		const normalizedEmail = this.normalizeEmail(email);
 
-		if (this.usersByEmail.has(normalizedEmail)) {
-			throw new AuthServiceError('El email ya está registrado', 409);
-		}
-
 		const hashedPassword = await bcrypt.hash(password, this.saltRounds);
+		const createdAt = new Date();
 
-		const user: User = {
-			id: randomUUID(),
-			email: normalizedEmail,
-			password: hashedPassword,
-			createdAt: new Date(),
-		};
-
-		this.usersByEmail.set(normalizedEmail, user);
-
-		const { password: _password, ...publicUser } = user;
-		return publicUser;
+		try {
+			const document = await UserModel.create({
+				email: normalizedEmail,
+				password: hashedPassword,
+				createdAt,
+			});
+			return toPublicUser(document);
+		} catch (error) {
+			// Duplicate key (unique email)
+			if (typeof error === 'object' && error !== null && 'code' in error && (error as any).code === 11000) {
+				throw new AuthServiceError('El email ya está registrado', 409);
+			}
+			throw error;
+		}
 	}
 
 	async login(email: string, password: string): Promise<AuthenticatedUser> {
 		const normalizedEmail = this.normalizeEmail(email);
-		const user = this.usersByEmail.get(normalizedEmail);
+		const document = await UserModel.findOne({ email: normalizedEmail }).exec();
 
-		if (!user) {
+		if (!document) {
 			throw new AuthServiceError('Credenciales inválidas', 401);
 		}
 
-		const isValid = await bcrypt.compare(password, user.password);
+		const isValid = await bcrypt.compare(password, document.password);
 		if (!isValid) {
 			throw new AuthServiceError('Credenciales inválidas', 401);
 		}
-
-		const { password: _password, ...publicUser } = user;
+		const publicUser = toPublicUser(document);
 
 		const token = jwt.sign(
 			{ email: publicUser.email },

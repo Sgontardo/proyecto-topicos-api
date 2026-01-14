@@ -3,10 +3,15 @@ import { upload } from '../middleware/upload';
 import { ImageHandler } from '../handlers/ImageHandler';
 import { ImageService } from '../services/ImageService';
 import { AuthDecorator } from '../decorators/AuthDecorator';
+import { LoggingDecorator } from '../decorators/LoggingDecorator';
+import { FileLogger } from '../logging/FileLogger';
+import { MongoLogger } from '../logging/MongoLogger';
+import { CompositeLogger } from '../logging/CompositeLogger';
 
 const router = Router();
 const service = new ImageService();
-const handler = new AuthDecorator(new ImageHandler(service));
+const logger = new CompositeLogger([new FileLogger(), new MongoLogger()]);
+const handler = new LoggingDecorator(new AuthDecorator(new ImageHandler(service)), logger);
 
 router.post('/resize', upload.single('image'), (req, res) => handler.resize(req, res));
 router.post('/crop', upload.single('image'), (req, res) => handler.crop(req, res));

@@ -5,6 +5,22 @@ import { LoginRequestBody, RegisterRequestBody } from '../types';
 const router = Router();
 const authService = new AuthService();
 
+function sendError(res: Response, statusCode: number, message: string, code: string) {
+	res.status(statusCode).json({
+		error: message,
+		code,
+		timestamp: new Date().toISOString(),
+	});
+}
+
+function codeFromStatus(statusCode: number, fallback = 'AUTH_ERROR'): string {
+	if (statusCode === 400) return 'BAD_REQUEST';
+	if (statusCode === 401) return 'UNAUTHORIZED';
+	if (statusCode === 409) return 'CONFLICT';
+	if (statusCode >= 500) return 'INTERNAL_SERVER_ERROR';
+	return fallback;
+}
+
 function isValidEmail(email: string): boolean {
 	// Validación básica (suficiente para el proyecto)
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -15,17 +31,17 @@ router.post('/register', async (req: Request<unknown, unknown, RegisterRequestBo
 		const { email, password } = req.body;
 
 		if (typeof email !== 'string' || typeof password !== 'string') {
-			res.status(400).json({ error: 'email y password son requeridos' });
+			sendError(res, 400, 'email y password son requeridos', 'BAD_REQUEST');
 			return;
 		}
 
 		if (!isValidEmail(email)) {
-			res.status(400).json({ error: 'Formato de email inválido' });
+			sendError(res, 400, 'Formato de email inválido', 'BAD_REQUEST');
 			return;
 		}
 
 		if (password.length < 6) {
-			res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+			sendError(res, 400, 'La contraseña debe tener al menos 6 caracteres', 'BAD_REQUEST');
 			return;
 		}
 
@@ -33,12 +49,12 @@ router.post('/register', async (req: Request<unknown, unknown, RegisterRequestBo
 		res.status(201).json({ message: 'Usuario registrado', user });
 	} catch (error) {
 		if (error instanceof AuthServiceError) {
-			res.status(error.statusCode).json({ error: error.message });
+			sendError(res, error.statusCode, error.message, codeFromStatus(error.statusCode));
 			return;
 		}
 
 		console.error(error);
-		res.status(500).json({ error: 'Error interno del servidor' });
+		sendError(res, 500, 'Error interno del servidor', 'INTERNAL_SERVER_ERROR');
 	}
 });
 
@@ -47,7 +63,7 @@ router.post('/login', async (req: Request<unknown, unknown, LoginRequestBody>, r
 		const { email, password } = req.body;
 
 		if (typeof email !== 'string' || typeof password !== 'string') {
-			res.status(400).json({ error: 'email y password son requeridos' });
+			sendError(res, 400, 'email y password son requeridos', 'BAD_REQUEST');
 			return;
 		}
 
@@ -56,12 +72,12 @@ router.post('/login', async (req: Request<unknown, unknown, LoginRequestBody>, r
 		res.status(200).json({ message: 'Login exitoso', user, token });
 	} catch (error) {
 		if (error instanceof AuthServiceError) {
-			res.status(error.statusCode).json({ error: error.message });
+			sendError(res, error.statusCode, error.message, codeFromStatus(error.statusCode));
 			return;
 		}
 
 		console.error(error);
-		res.status(500).json({ error: 'Error interno del servidor' });
+		sendError(res, 500, 'Error interno del servidor', 'INTERNAL_SERVER_ERROR');
 	}
 });
 
