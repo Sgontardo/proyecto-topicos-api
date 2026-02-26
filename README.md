@@ -1,4 +1,4 @@
-# proyecto-topicos-api
+# API de manipulación de imágenes
 
 API en Node.js/TypeScript para autenticación (JWT) y manipulación de imágenes (Sharp) mediante endpoints HTTP.
 
